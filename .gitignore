@@ -13,6 +13,9 @@ Original/
 Segmented/
 *.zip
 
+# Cached embeddings (regenerable)
+embeddings*.npy
+
 # Model weights (large; share through GitHub Releases or Google Drive instead)
 *.pt
 *.pth
