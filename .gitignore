@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# Dataset (too large for Git; everyone downloads it from Kaggle)
+data/
+Original/
+Segmented/
+*.zip
+
+# Model weights (large; share through GitHub Releases or Google Drive instead)
+*.pt
+*.pth
+*.onnx
+
+# OS
+.DS_Store
+Thumbs.db
