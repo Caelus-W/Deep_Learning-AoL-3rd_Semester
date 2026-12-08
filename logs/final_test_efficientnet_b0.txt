@@ -1,0 +1,15 @@
+7 misclassified image(s) listed in runs\efficientnet_b0\eval_test\predictions.csv
+              precision    recall  f1-score   support
+
+      Benign       0.94      0.99      0.96        67
+       Early       0.99      0.99      0.99       158
+         Pre       0.99      0.98      0.99       112
+         Pro       1.00      0.98      0.99       132
+
+    accuracy                           0.99       469
+   macro avg       0.98      0.98      0.98       469
+weighted avg       0.99      0.99      0.99       469
+
+accuracy 0.9851 | macro-F1 0.9823 | AUC 0.9999
+Benign-vs-malignant sensitivity 0.9900, specificity 0.9851
+Saved to runs\efficientnet_b0\eval_test

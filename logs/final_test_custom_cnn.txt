@@ -1,0 +1,15 @@
+3 misclassified image(s) listed in runs\custom_cnn\eval_test\predictions.csv
+              precision    recall  f1-score   support
+
+      Benign       0.96      1.00      0.98        67
+       Early       1.00      0.98      0.99       158
+         Pre       1.00      1.00      1.00       112
+         Pro       1.00      1.00      1.00       132
+
+    accuracy                           0.99       469
+   macro avg       0.99      1.00      0.99       469
+weighted avg       0.99      0.99      0.99       469
+
+accuracy 0.9936 | macro-F1 0.9921 | AUC 1.0000
+Benign-vs-malignant sensitivity 0.9925, specificity 1.0000
+Saved to runs\custom_cnn\eval_test
