@@ -1,0 +1,55 @@
+{
+  "model": "efficientnet_b0",
+  "split": "val",
+  "n_images": 477,
+  "accuracy": 0.9790356394129979,
+  "macro_f1": 0.9810600720236935,
+  "roc_auc_ovr_macro": 0.9989923875756863,
+  "per_class": {
+    "Benign": {
+      "precision": 0.9857142857142858,
+      "recall": 1.0,
+      "f1-score": 0.9928057553956835,
+      "support": 69.0
+    },
+    "Early": {
+      "precision": 0.96,
+      "recall": 0.993103448275862,
+      "f1-score": 0.976271186440678,
+      "support": 145.0
+    },
+    "Pre": {
+      "precision": 0.9781021897810219,
+      "recall": 0.9571428571428572,
+      "f1-score": 0.9675090252707581,
+      "support": 140.0
+    },
+    "Pro": {
+      "precision": 1.0,
+      "recall": 0.975609756097561,
+      "f1-score": 0.9876543209876543,
+      "support": 123.0
+    },
+    "accuracy": 0.9790356394129979,
+    "macro avg": {
+      "precision": 0.9809541188738269,
+      "recall": 0.98146401537907,
+      "f1-score": 0.9810600720236935,
+      "support": 477.0
+    },
+    "weighted avg": {
+      "precision": 0.9793471536344419,
+      "recall": 0.9790356394129979,
+      "f1-score": 0.9790265496343565,
+      "support": 477.0
+    }
+  },
+  "binary_benign_vs_malignant": {
+    "sensitivity": 0.9975490196078431,
+    "specificity": 1.0,
+    "tp": 407,
+    "fn": 1,
+    "tn": 69,
+    "fp": 0
+  }
+}

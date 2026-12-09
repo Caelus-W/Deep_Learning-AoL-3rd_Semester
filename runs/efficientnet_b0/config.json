@@ -1,0 +1,26 @@
+{
+  "model": "efficientnet_b0",
+  "manifest": "manifest.csv",
+  "data_root": "data/Original",
+  "epochs": 30,
+  "head_epochs": 3,
+  "batch_size": 32,
+  "lr_head": 0.001,
+  "lr_ft": null,
+  "weight_decay": 0.0001,
+  "label_smoothing": 0.1,
+  "patience": 7,
+  "img_size": 224,
+  "num_workers": 0,
+  "no_amp": false,
+  "no_pretrained": false,
+  "seed": 42,
+  "out_dir": "runs",
+  "lr_ft_used": 0.0001,
+  "class_names": [
+    "Benign",
+    "Early",
+    "Pre",
+    "Pro"
+  ]
+}

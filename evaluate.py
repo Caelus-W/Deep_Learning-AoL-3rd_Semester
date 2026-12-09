@@ -110,6 +110,16 @@ def main():
     out = run / f"eval_{a.split}"
     out.mkdir(parents=True, exist_ok=True)
 
+    # Per-image predictions: used for error analysis, Grad-CAM and paired model comparison.
+    pdf = ds.df[["path", "label", "class_name"]].copy()
+    pdf["pred"] = pred
+    pdf["pred_name"] = [CLASS_NAMES[i] for i in pred]
+    pdf["correct"] = pdf["label"].to_numpy() == pred
+    for i, n in enumerate(CLASS_NAMES):
+        pdf[f"p_{n}"] = probs[:, i]
+    pdf.to_csv(out / "predictions.csv", index=False)
+    print(f"{int((~pdf['correct']).sum())} misclassified image(s) listed in {out / 'predictions.csv'}")
+
     cm = confusion_matrix(y, pred, labels=range(len(CLASS_NAMES)))
     pd.DataFrame(cm, index=CLASS_NAMES, columns=CLASS_NAMES).to_csv(out / "confusion_matrix.csv")
     plot_confusion(cm, CLASS_NAMES, out / "confusion_matrix.png")

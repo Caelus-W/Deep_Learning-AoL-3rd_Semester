@@ -1,0 +1,16 @@
+path,label,pred,correct,corner_ratio
+Benign/WBC-Benign-008.jpg,Benign,Benign,True,0.14982005953788757
+Benign/WBC-Benign-127.jpg,Benign,Benign,True,0.16028167307376862
+Benign/WBC-Benign-262.jpg,Benign,Benign,True,0.10008206963539124
+Early/WBC-Malignant-Early-164.jpg,Early,Early,True,0.2509264051914215
+Early/WBC-Malignant-Early-320.jpg,Early,Benign,False,0.0
+Early/WBC-Malignant-Early-636.jpg,Early,Early,True,0.09102396667003632
+Early/WBC-Malignant-Early-768.jpg,Early,Benign,False,0.28625789284706116
+Early/WBC-Malignant-Early-769.jpg,Early,Early,True,0.41211003065109253
+Pre/WBC-Malignant-Pre-019.jpg,Pre,Early,False,0.11427877843379974
+Pre/WBC-Malignant-Pre-269.jpg,Pre,Pre,True,0.02791442908346653
+Pre/WBC-Malignant-Pre-377.jpg,Pre,Pre,True,0.5280699133872986
+Pre/WBC-Malignant-Pre-877.jpg,Pre,Pre,True,0.41174447536468506
+Pro/WBC-Malignant-Pro-259.jpg,Pro,Pro,True,0.5758639574050903
+Pro/WBC-Malignant-Pro-384.jpg,Pro,Pro,True,0.5912855863571167
+Pro/WBC-Malignant-Pro-386.jpg,Pro,Pro,True,0.43802621960639954

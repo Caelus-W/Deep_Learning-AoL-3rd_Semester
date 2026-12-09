@@ -1,0 +1,13 @@
+resnet50 on val (n=477), corner size 34px:
+
+mask  accuracy  changed_predictions  newly_wrong  newly_right  mean_true_class_prob_drop
+none    0.9937                    0            0            0                     0.0000
+  br    0.9916                    1            1            0                    -0.0010
+  tl    0.9916                    2            1            0                     0.0011
+  tr    0.9937                    0            0            0                     0.0005
+  bl    0.9916                    4            2            1                     0.0005
+
+1 image(s) changed prediction when the bottom-right corner was hidden.
+Compare 'br' with the control corners (tl, tr, bl): a clearly larger change in 'br' would
+suggest the model uses the marker. Similar changes everywhere = no special reliance.
+Saved to runs\resnet50\occlusion_val.csv
