@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leukemia ALL Subtype Classifier — ResNet50 Research Demo</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Compact Research Disclaimer -->
+  <div class="safety-banner" role="alert">
+    <div class="safety-banner-inner">
+      <span class="safety-badge" data-i18n="disclaimer_badge">Research Only</span>
+      <span data-i18n="disclaimer_text">Not for clinical diagnosis · Single-hospital dataset (89 patients)</span>
+      <button id="btn-jump-limitations" type="button" class="banner-link" data-i18n="disclaimer_more">Limitations →</button>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="10" cy="11" r="3" />
+            <circle cx="15.5" cy="14.5" r="1.5" />
+          </svg>
+        </div>
+        <h1 data-i18n="brand_title">Leukemia ALL Classifier</h1>
+      </div>
+
+      <div class="topbar-controls">
+        <nav class="nav-tabs" aria-label="Main sections">
+          <button class="nav-tab active" data-tab="inference" data-i18n="tab_inference">Classify</button>
+          <button class="nav-tab" data-tab="evaluation" data-i18n="tab_evaluation">Evaluation</button>
+        </nav>
+
+        <div id="status-pill" class="status-pill" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="status-text" data-i18n="status_loading">Loading…</span>
+        </div>
+
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="id">ID</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: CLASSIFY -->
+    <section id="tab-inference" class="tab-panel active">
+      <div class="workbench">
+        <!-- Left: Upload -->
+        <div class="card">
+          <h2 class="card-title" data-i18n="upload_title">Blood Smear Image</h2>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload blood smear images">
+            <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <p class="dropzone-prompt" data-i18n="dropzone_prompt">Drop image(s) here</p>
+            <p class="dropzone-hint" data-i18n="dropzone_hint">Click to browse or Ctrl+V · up to 12 files</p>
+          </div>
+
+          <div id="file-chips" class="file-chips"></div>
+
+          <label class="checkbox-row">
+            <input id="opt-gradcam" type="checkbox" checked />
+            <span data-i18n="option_gradcam">Include Grad-CAM heatmap</span>
+          </label>
+
+          <div class="action-row">
+            <button id="btn-analyze" class="btn btn-primary" disabled>
+              <span id="btn-analyze-label" data-i18n="btn_analyze">Analyze</span>
+            </button>
+            <button id="btn-clear" class="btn btn-secondary" disabled data-i18n="btn_clear">Clear</button>
+          </div>
+
+          <div id="error-box" class="error-box" role="alert"></div>
+          <p class="scope-inline" data-i18n="scope_inline">
+            RGB blood smear · resized to 224×224 · max 10 MB · other images are OOD
+          </p>
+        </div>
+
+        <!-- Right: Results -->
+        <div>
+          <!-- Minimal Empty State -->
+          <div id="empty-state" class="card empty-state">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 18h8" />
+              <path d="M3 22h18" />
+              <path d="M14 22a7 7 0 1 0 0-14h-1" />
+              <path d="M9 14h2" />
+              <path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z" />
+              <path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3" />
+            </svg>
+            <h2 data-i18n="empty_title">Upload a Blood Smear Image</h2>
+            <p data-i18n="empty_desc">Predicts 4 ALL subtypes with validation-gated review and ResNet50 Grad-CAM.</p>
+            <div class="class-pills">
+              <span class="mini-pill benign">Benign</span>
+              <span class="mini-pill malignant">Early Pre-B</span>
+              <span class="mini-pill malignant">Pre-B</span>
+              <span class="mini-pill malignant">Pro-B</span>
+            </div>
+          </div>
+
+          <!-- Active Results View -->
+          <div id="results-panel" class="hidden">
+            <!-- Batch Selector & Export -->
+            <div id="batch-card" class="card card-compact">
+              <div class="batch-bar">
+                <div class="batch-pills" id="batch-summary-pills"></div>
+                <div style="display:flex; gap:6px;">
+                  <button id="btn-export-json" class="btn btn-secondary btn-sm" data-i18n="export_json">JSON</button>
+                  <button id="btn-export-csv" class="btn btn-secondary btn-sm" data-i18n="export_csv">CSV</button>
+                </div>
+              </div>
+              <div id="thumb-strip" class="thumb-strip hidden"></div>
+            </div>
+
+            <!-- Verdict + Scores combined cleanly -->
+            <div class="card">
+              <div class="verdict-top">
+                <div>
+                  <span id="verdict-tag" class="verdict-class-tag"></span>
+                  <h2 id="verdict-headline" class="verdict-headline"></h2>
+                  <div id="verdict-filename" class="verdict-filename"></div>
+                </div>
+                <div class="kpi-inline">
+                  <div class="kpi-box">
+                    <span class="kpi-label" data-i18n="verdict_top_score">Top Score</span>
+                    <span id="kpi-score" class="kpi-value">—</span>
+                  </div>
+                  <div class="kpi-box">
+                    <span class="kpi-label" data-i18n="verdict_margin">Margin</span>
+                    <span id="kpi-margin" class="kpi-value">—</span>
+                  </div>
+                  <div class="kpi-box">
+                    <span class="kpi-label" data-i18n="verdict_latency">Latency</span>
+                    <span id="kpi-latency" class="kpi-value">—</span>
+                  </div>
+                  <div class="kpi-box">
+                    <span class="kpi-label" data-i18n="verdict_resolution">Input Size</span>
+                    <span id="kpi-resolution" class="kpi-value">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="review-callout" class="review-callout"></div>
+              <div id="diag-warnings" class="diag-warnings"></div>
+
+              <div class="divider"></div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <h3 class="card-title" style="margin:0;" data-i18n="probs_title">Class Scores</h3>
+                <span id="probs-thr-legend" class="mini-pill review"></span>
+              </div>
+              <div id="prob-list" class="prob-list"></div>
+              <div class="binary-row">
+                <div id="binary-row-scores" style="display:flex; gap:16px; flex-wrap:wrap;"></div>
+                <span class="note-inline" data-i18n="probs_uncalibrated_note">Uncalibrated softmax scores (label smoothing 0.1).</span>
+              </div>
+            </div>
+
+            <!-- Grad-CAM Card -->
+            <div class="card">
+              <div class="gradcam-toolbar">
+                <h3 class="card-title" style="margin:0;" data-i18n="gradcam_title">Grad-CAM (layer4)</h3>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <div class="class-select-wrap" id="gradcam-class-wrap">
+                    <label for="gradcam-class-select" data-i18n="gradcam_explain_class">Target</label>
+                    <select id="gradcam-class-select">
+                      <option value="" data-i18n="gradcam_explain_predicted">Predicted</option>
+                      <option value="Benign">Benign</option>
+                      <option value="Early">Early Pre-B</option>
+                      <option value="Pre">Pre-B</option>
+                      <option value="Pro">Pro-B</option>
+                    </select>
+                  </div>
+                  <div class="segmented" id="gradcam-mode-toggle">
+                    <button type="button" class="active" data-mode="overlay" data-i18n="gradcam_mode_overlay">Overlay</button>
+                    <button type="button" data-mode="side" data-i18n="gradcam_mode_side">Side-by-Side</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="gradcam-disabled-msg" class="note-muted hidden" data-i18n="gradcam_disabled">
+                Grad-CAM disabled.
+              </div>
+
+              <div id="gradcam-content">
+                <div id="gradcam-stage" class="gradcam-stage"></div>
+                <div id="opacity-control" class="opacity-control">
+                  <label for="opacity-slider" data-i18n="gradcam_opacity">Opacity</label>
+                  <input id="opacity-slider" type="range" min="0" max="100" value="50" />
+                  <span id="opacity-value" style="font-family:var(--font-mono); font-weight:600; min-width:38px;">50%</span>
+                </div>
+                <div id="corner-meta" class="corner-meta"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EVALUATION -->
+    <section id="tab-evaluation" class="tab-panel">
+      <!-- 4-Model Benchmark -->
+      <div class="card">
+        <h3 class="card-title" data-i18n="eval_models_title">Model Benchmark (Test n = 469 · Val n = 477)</h3>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="col_model">Model</th>
+                <th data-i18n="col_val_acc">Val Acc</th>
+                <th data-i18n="col_test_acc">Test Acc</th>
+                <th data-i18n="col_test_f1">Macro-F1</th>
+                <th data-i18n="col_test_auc">AUC</th>
+                <th data-i18n="col_test_err">Errors</th>
+                <th data-i18n="col_test_sens">Sens.</th>
+                <th data-i18n="col_test_spec">Spec.</th>
+              </tr>
+            </thead>
+            <tbody id="models-tbody"></tbody>
+          </table>
+        </div>
+        <div class="stat-note" data-i18n="eval_stat_note"></div>
+      </div>
+
+      <!-- Threshold + Dataset -->
+      <div class="eval-grid">
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" data-i18n="eval_threshold_title">Validation Review Threshold</h3>
+          <p id="eval-threshold-desc" class="card-subtitle"></p>
+          <div class="kpi-strip" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div class="kpi-box">
+              <span class="kpi-label" data-i18n="eval_thr_errors">Val Errors</span>
+              <span id="thr-val-errors" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label" data-i18n="eval_thr_max_err">Max Error Score</span>
+              <span id="thr-max-err" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label" data-i18n="eval_thr_caught">Errors Caught</span>
+              <span id="thr-caught" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label" data-i18n="eval_thr_rate">Review Rate</span>
+              <span id="thr-rate" class="kpi-value">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" data-i18n="eval_dataset_title">Dataset Split (30 Clusters / Class)</h3>
+          <p class="card-subtitle" data-i18n="eval_dataset_desc"></p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="col_class">Class</th>
+                  <th data-i18n="col_total">Total</th>
+                  <th data-i18n="col_train">Train</th>
+                  <th data-i18n="col_val">Val</th>
+                  <th data-i18n="col_test">Test</th>
+                </tr>
+              </thead>
+              <tbody id="dataset-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Corner Occlusion -->
+      <div class="card">
+        <h3 class="card-title" data-i18n="eval_occlusion_title">Corner-Occlusion Check (Val n = 477)</h3>
+        <p class="card-subtitle" data-i18n="eval_occlusion_desc"></p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="col_mask">Corner</th>
+                <th data-i18n="col_occ_acc">Acc</th>
+                <th data-i18n="col_occ_changed">Changed</th>
+                <th data-i18n="col_occ_wrong">New Wrong</th>
+                <th data-i18n="col_occ_right">New Right</th>
+              </tr>
+            </thead>
+            <tbody id="occlusion-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Figures -->
+      <div class="card">
+        <h3 class="card-title" data-i18n="eval_figures_title">Evaluation Figures (ResNet50)</h3>
+        <div id="figures-grid" class="figures-grid"></div>
+      </div>
+
+      <!-- Limitations -->
+      <div id="limitations-section" class="card">
+        <h3 class="card-title" data-i18n="eval_limitations_title">Limitations</h3>
+        <ul id="limitations-list" class="limitations-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Figure Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Figure preview">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button id="lightbox-close" class="btn btn-secondary btn-sm">✕</button>
+      </div>
+      <img id="lightbox-img" alt="Evaluation figure" />
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

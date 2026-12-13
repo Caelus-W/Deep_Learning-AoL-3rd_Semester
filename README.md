@@ -38,3 +38,17 @@ bottom-right corner? `--all_stats` computes the corner_ratio for every image of 
     python occlusion_corner.py --model resnet50 --split val --data_root "path/to/Original"
 Compares predictions with the bottom-right corner hidden against three control corners.
 
+## 6. Web Demo & Deployment (ResNet50 + Grad-CAM)
+Install deployment dependencies (use CPU PyTorch wheels for lightweight inference):
+
+    pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.3" torchvision
+    pip install -r requirements-deploy.txt
+
+Place the trained ResNet50 checkpoint at `runs/resnet50/best.pt` (or let the app auto-download & SHA-256 verify it on first run), then start the server:
+
+    python -m app
+
+Open http://localhost:7860 for the bilingual (EN/ID) web demo, or http://localhost:7860/docs for the FastAPI OpenAPI reference.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for Docker & Hugging Face Spaces instructions, and [docs/TESTING.md](docs/TESTING.md) for the 4-level test suite (`pytest -v`).
+
+
