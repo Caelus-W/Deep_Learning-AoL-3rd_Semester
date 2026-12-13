@@ -86,6 +86,23 @@ body {
   white-space: nowrap;
 }
 
+.banner-link {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: #92400e;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.banner-link:hover {
+  color: #78350f;
+}
+
 /* Header */
 .topbar {
   background: var(--surface);
@@ -295,6 +312,7 @@ body {
 
 /* Dropzone */
 .dropzone {
+  margin-top: 12px;
   border: 2px dashed var(--border-strong);
   border-radius: var(--radius-md);
   background: #f8fafc;
@@ -465,64 +483,72 @@ body {
   display: block;
 }
 
-.scope-card {
-  background: #f8fafc;
+.scope-inline {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--text-subtle);
+  text-align: center;
 }
 
-.scope-card p {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--text-muted);
+.card-compact {
+  padding: 14px 18px;
+}
+
+.card-compact .batch-bar {
+  margin-bottom: 0;
+}
+
+.card-compact .thumb-strip:not(.hidden) {
+  margin-top: 12px;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 18px 0;
+}
+
+.kpi-inline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(76px, auto));
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .kpi-inline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+
+.note-inline {
+  font-size: 12px;
+  color: var(--text-subtle);
 }
 
 /* Empty State */
 .empty-state {
   text-align: center;
-  padding: 36px 24px;
+  padding: 64px 24px;
 }
 
 .empty-state h2 {
-  margin: 12px 0 8px;
+  margin: 14px 0 6px;
   font-size: 19px;
 }
 
 .empty-state > p {
-  max-width: 560px;
-  margin: 0 auto 24px;
+  max-width: 420px;
+  margin: 0 auto 20px;
   color: var(--text-muted);
   font-size: 14px;
 }
 
-.steps-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  text-align: left;
-}
-
-@media (max-width: 640px) {
-  .steps-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.step-box {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-}
-
-.step-box strong {
-  display: block;
-  font-size: 13.5px;
-  color: var(--primary);
-  margin-bottom: 3px;
-}
-
-.step-box span {
-  font-size: 12.5px;
-  color: var(--text-muted);
+.class-pills {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 /* Batch Bar */

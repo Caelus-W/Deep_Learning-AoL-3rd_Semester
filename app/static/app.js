@@ -390,9 +390,9 @@ function renderActiveResult() {
     probList.appendChild(row);
   });
 
-  $("#binary-row").innerHTML = `
-    <span><strong>${t("probs_binary_benign")}:</strong> ${pct(r.binary_summary.benign_score, 2)}</span>
-    <span><strong>${t("probs_binary_malignant")}:</strong> ${pct(r.binary_summary.malignant_score, 2)}</span>
+  $("#binary-row-scores").innerHTML = `
+    <span><strong>${t("probs_binary_benign")}:</strong> ${pct(r.binary_summary.benign_score, 1)}</span>
+    <span><strong>${t("probs_binary_malignant")}:</strong> ${pct(r.binary_summary.malignant_score, 1)}</span>
   `;
 
   // Grad-CAM Section
@@ -455,8 +455,8 @@ function renderGradcam(r) {
   }
 
   $("#corner-meta").innerHTML = `
-    <span><strong>${t("gradcam_corner_ratio")}</strong> <code>${r.gradcam.corner_ratio.toFixed(3)}×</code></span>
-    <span style="color:var(--text-subtle);">${t("gradcam_corner_help")}</span>
+    <span><strong>${t("gradcam_corner_ratio")}:</strong> <code>${r.gradcam.corner_ratio.toFixed(2)}×</code></span>
+    <span style="color:var(--text-subtle);">${t("gradcam_caveat")}</span>
   `;
 }
 
@@ -631,12 +631,16 @@ function closeLightbox() {
 /* ---------- Event Listeners ---------- */
 function bindEvents() {
   // Tabs
+  const activateTab = (target) => {
+    $$(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === target));
+    $$(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
+  };
   $$(".nav-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const target = tab.dataset.tab;
-      $$(".nav-tab").forEach((b) => b.classList.toggle("active", b === tab));
-      $$(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
-    });
+    tab.addEventListener("click", () => activateTab(tab.dataset.tab));
+  });
+  $("#btn-jump-limitations").addEventListener("click", () => {
+    activateTab("evaluation");
+    $("#limitations-section")?.scrollIntoView({ behavior: "smooth" });
   });
 
   // Language switcher
