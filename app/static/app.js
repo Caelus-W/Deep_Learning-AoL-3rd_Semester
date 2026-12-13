@@ -1,17 +1,19 @@
 import { TRANSLATIONS } from "./i18n.js";
 
 const CLASS_ORDER = ["Benign", "Early", "Pre", "Pro"];
+const STATIC_CFG = window.__STATIC_CONFIG__ || null;
 
 const state = {
   lang: localStorage.getItem("leukemia_demo_lang") || "en",
   files: [],            // File[] currently queued for upload
   filePreviewUrls: [],  // object URLs for chips
-  results: [],          // prediction JSON objects from backend
+  results: [],          // prediction JSON objects from backend or ONNX Web
   activeIndex: 0,       // currently viewed result index
   gradcamMode: "overlay", // 'overlay' | 'side'
   heatmapOpacity: 50,   // 0..100
   modelInfo: null,
   health: null,
+  loadPct: null,
   busy: false,
 };
 
@@ -60,6 +62,24 @@ function applyTranslations() {
 
 /* ---------- Health & Model Info ---------- */
 async function fetchHealth() {
+  if (STATIC_CFG) {
+    state.health = { status: "loading", model_loaded: false, device: "wasm" };
+    renderHealthStatus();
+    try {
+      const { loadBrowserModel } = await import("./client_inference.js");
+      await loadBrowserModel(STATIC_CFG.modelUrl, (p) => {
+        state.loadPct = p;
+        renderHealthStatus();
+      });
+      state.loadPct = 100;
+      state.health = { status: "ok", model_loaded: true, device: "web-onnx" };
+    } catch (err) {
+      state.health = { status: "degraded", model_loaded: false, error: err.message };
+    }
+    renderHealthStatus();
+    return;
+  }
+
   try {
     const res = await fetch("/api/health");
     state.health = await res.json();
@@ -79,6 +99,9 @@ function renderHealthStatus() {
     pill.classList.add("ready");
     const dev = (state.health.device || "cpu").toUpperCase();
     text.textContent = `${t("status_ready")} · ResNet50 (${dev})`;
+  } else if (state.health.status === "loading") {
+    const suffix = state.loadPct !== null ? ` ${state.loadPct}%` : "";
+    text.textContent = `${t("status_loading")}${suffix}`;
   } else {
     pill.classList.add("degraded");
     text.textContent = t("status_degraded");
@@ -87,7 +110,8 @@ function renderHealthStatus() {
 
 async function fetchModelInfo() {
   try {
-    const res = await fetch("/api/model-info");
+    const url = STATIC_CFG ? STATIC_CFG.modelInfoUrl : "/api/model-info";
+    const res = await fetch(url);
     if (!res.ok) return;
     state.modelInfo = await res.json();
     renderEvaluationTab();
@@ -199,7 +223,32 @@ async function runAnalysis() {
   const includeGradcam = $("#opt-gradcam").checked;
 
   try {
-    if (state.files.length === 1) {
+    if (STATIC_CFG) {
+      const { predictFileInBrowser } = await import("./client_inference.js");
+      const results = [];
+      const errors = [];
+      for (let i = 0; i < state.files.length; i++) {
+        const f = state.files[i];
+        try {
+          const out = await predictFileInBrowser(f, STATIC_CFG.modelUrl, {
+            includeGradcam,
+            onProgress: (p) => {
+              state.loadPct = p;
+              renderHealthStatus();
+            },
+          });
+          out._sourceFile = f;
+          results.push(out);
+        } catch (err) {
+          errors.push(`${f.name}: ${err.message}`);
+        }
+      }
+      if (errors.length) showError(errors.join(" | "));
+      if (!results.length) throw new Error(t("err_generic"));
+      state.results = results;
+      state.health = { status: "ok", model_loaded: true, device: "web-onnx" };
+      renderHealthStatus();
+    } else if (state.files.length === 1) {
       const fd = new FormData();
       fd.append("file", state.files[0]);
       fd.append("include_gradcam", String(includeGradcam));
@@ -242,13 +291,24 @@ async function runAnalysis() {
   } finally {
     state.busy = false;
     updateAnalyzeButton();
-    fetchHealth();
+    if (!STATIC_CFG) fetchHealth();
   }
 }
 
 async function recomputeGradcamForClass(targetClass) {
   const item = state.results[state.activeIndex];
-  if (!item || !item._sourceFile || state.busy) return;
+  if (!item || state.busy) return;
+
+  // Instant 0 ms swap when all 4 Grad-CAM maps are already cached (static ONNX mode)
+  if (item._allCams) {
+    const key = targetClass || item.predicted_class;
+    if (item._allCams[key]) {
+      item.gradcam = item._allCams[key];
+      renderActiveResult();
+      return;
+    }
+  }
+  if (!item._sourceFile) return;
 
   state.busy = true;
   updateAnalyzeButton();
@@ -462,7 +522,7 @@ function renderGradcam(r) {
 
 /* ---------- Export Utilities ---------- */
 function exportJSON() {
-  const clean = state.results.map(({ _sourceFile, original_preview, gradcam, ...rest }) => ({
+  const clean = state.results.map(({ _sourceFile, _allCams, original_preview, gradcam, ...rest }) => ({
     ...rest,
     gradcam_corner_ratio: gradcam?.corner_ratio ?? null,
     gradcam_explained_class: gradcam?.explained_class ?? null,

@@ -1,12 +1,12 @@
 ---
 title: Leukemia ALL Subtype Classifier (Research Demo)
 emoji: 🔬
-colorFrom: teal
+colorFrom: green
 colorTo: blue
 sdk: docker
 app_port: 7860
 pinned: false
-short_description: ResNet50 + Grad-CAM research demo for 4-class ALL blood smear classification
+short_description: ResNet50 + Grad-CAM demo for ALL blood smear classification
 ---
 
 # Leukemia ALL Subtype Classifier (ResNet50 Research Demo)

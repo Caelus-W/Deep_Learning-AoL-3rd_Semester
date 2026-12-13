@@ -60,32 +60,32 @@ docker compose up --build
 
 ---
 
-## Option 3: Deploy to Hugging Face Spaces (Recommended Free Cloud Hosting)
+## Option 3: Deploy Free Online — Hugging Face Static Space (ONNX Runtime Web)
 
-Hugging Face Spaces provides a free **2 vCPU / 16 GB RAM** Docker container — ideal for PyTorch + ResNet50 CPU inference (typically ~150–350 ms per image).
+Hugging Face Static Spaces (`sdk: static`) and Model Hub repos are **100% free** with zero server sleep or credit card required. Because ResNet50 ends with Global Average Pooling + a single linear layer, `scripts/export_onnx.py` exports a single self-contained ONNX model (`resnet50_gradcam.onnx`) that outputs both 4-class logits (max diff vs PyTorch `best.pt`: `1.37e-06`) and exact `layer4` Grad-CAM maps for all 4 classes (`max diff < 2e-4`) directly in the user's browser via ONNX Runtime Web.
 
-1. Create a new Space on [huggingface.co/new-space](https://huggingface.co/new-space):
-   - **Space SDK**: `Docker` (Blank template)
-   - **Hardware**: `CPU basic` (2 vCPU, 16 GB RAM — free)
-2. Clone the Space repo locally and copy this repository's files into it, replacing the Space's `README.md` with `README_HF_SPACES.md`:
+1. Sign in to Hugging Face CLI once:
    ```bash
-   git clone https://huggingface.co/spaces/<your-username>/<your-space-name> hf-space
-   # Copy repository files (excluding .git, .venv, data, *.pt)
-   cp README_HF_SPACES.md hf-space/README.md
+   hf auth login
    ```
-3. *(Optional, recommended for fastest cold starts)* Upload `best.pt` to a Hugging Face Model repository (e.g. `<your-username>/leukemia-all-resnet50`), then set the Space environment variable in **Settings → Variables and secrets**:
-   ```
-   MODEL_WEIGHTS_URL = https://huggingface.co/<your-username>/leukemia-all-resnet50/resolve/main/best.pt
-   ```
-   If `MODEL_WEIGHTS_URL` is not set, the container automatically falls back to Google Drive (`MODEL_GDRIVE_ID=1iA-8frlUcBPJ40WjHQRTloh-Ep54IPA_`) and verifies the SHA-256 checksum.
-4. Push to the Hugging Face Space remote:
+2. Export and verify numerical parity against `runs/resnet50/best.pt`:
    ```bash
-   cd hf-space
-   git add .
-   git commit -m "Deploy Leukemia ALL ResNet50 web demo"
-   git push
+   python scripts/export_onnx.py
    ```
-5. Hugging Face will build `Dockerfile` automatically and expose the app on port `7860`!
+3. Upload the ONNX model to Hugging Face Model Hub and publish the Static Space:
+   ```bash
+   python scripts/deploy_hf_static.py
+   ```
+   - Live Space page: `https://huggingface.co/spaces/cloudydog9/leukemia-all-classifier`
+   - Direct full-screen URL: `https://cloudydog9-leukemia-all-classifier.static.hf.space`
+   - Privacy benefit: uploaded microscopy images stay entirely on the user's device and are cached via the browser Cache API after the initial model download.
+
+## Option 4: Docker Cloud Deployment (HF PRO / Cloud Container Hosts)
+
+For server-side PyTorch inference via REST API (`/api/predict`, `/api/predict/batch`) on any Docker host (or Hugging Face Spaces with PRO):
+
+1. Build and push using `Dockerfile` (exposes port `7860`, non-root UID `1000`, CPU-only PyTorch wheels).
+2. Set `MODEL_WEIGHTS_URL=https://huggingface.co/cloudydog9/leukemia-all-resnet50/resolve/main/best.pt` and `MODEL_WEIGHTS_SHA256=125fdd12b6bce24e9c26f750260cc209288915f497f63591ee4c0ec94d07e8e4` (or rely on the built-in Google Drive fallback).
 
 ---
 
