@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leukemia ALL Subtype Classifier — ResNet50 Research Demo</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Mandatory Clinical Research Disclaimer -->
+  <div class="safety-banner" role="alert">
+    <div class="safety-banner-inner">
+      <span class="safety-badge" data-i18n="disclaimer_badge">Research Prototype Only</span>
+      <span data-i18n="disclaimer_text">
+        Not a clinical diagnostic tool. Trained on 224×224 peripheral blood smear images from a single hospital source (89 patients). External clinical validation is required before any medical use.
+      </span>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="10" cy="11" r="3" />
+            <circle cx="15.5" cy="14.5" r="1.5" />
+          </svg>
+        </div>
+        <div>
+          <h1 data-i18n="brand_title">Leukemia ALL Subtype Classifier</h1>
+          <p data-i18n="brand_subtitle">ResNet50 Research Prototype · Peripheral Blood Smear Analysis</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <nav class="nav-tabs" aria-label="Main sections">
+          <button class="nav-tab active" data-tab="inference" data-i18n="tab_inference">Inference &amp; Grad-CAM</button>
+          <button class="nav-tab" data-tab="evaluation" data-i18n="tab_evaluation">Evaluation &amp; Transparency</button>
+        </nav>
+
+        <div id="status-pill" class="status-pill" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="status-text" data-i18n="status_loading">Checking Model…</span>
+        </div>
+
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="id">ID</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: INFERENCE & GRAD-CAM -->
+    <section id="tab-inference" class="tab-panel active">
+      <div class="workbench">
+        <!-- Left column: Upload & Controls -->
+        <div>
+          <div class="card">
+            <h2 class="card-title" data-i18n="upload_title">Blood Smear Image Input</h2>
+            <p class="card-subtitle" data-i18n="upload_subtitle">
+              Upload one or up to 12 microscopy images (JPG, PNG, BMP, TIFF, WebP · max 10 MB each)
+            </p>
+
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload blood smear images">
+              <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <p class="dropzone-prompt" data-i18n="dropzone_prompt">Drag &amp; drop blood smear image(s) here</p>
+              <p class="dropzone-hint" data-i18n="dropzone_hint">or click to browse · you can also paste from clipboard (Ctrl+V)</p>
+            </div>
+
+            <div id="file-chips" class="file-chips"></div>
+
+            <label class="checkbox-row">
+              <input id="opt-gradcam" type="checkbox" checked />
+              <span data-i18n="option_gradcam">Compute Grad-CAM attention heatmap (ResNet50 layer4)</span>
+            </label>
+
+            <div class="action-row">
+              <button id="btn-analyze" class="btn btn-primary" disabled>
+                <span id="btn-analyze-label" data-i18n="btn_analyze">Analyze Image</span>
+              </button>
+              <button id="btn-clear" class="btn btn-secondary" disabled data-i18n="btn_clear">Clear</button>
+            </div>
+
+            <div id="error-box" class="error-box" role="alert"></div>
+          </div>
+
+          <div class="card scope-card">
+            <h3 class="card-title" data-i18n="scope_title">Expected Input Domain &amp; OOD Notice</h3>
+            <p data-i18n="scope_body">
+              This ResNet50 model was trained strictly on Original RGB peripheral blood smear images resized to 224×224 px (Kaggle mehradaria/leukemia). Everyday photos, segmented masks, or images from different microscopes/stains are out-of-distribution (OOD) and may yield unreliable scores.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right column: Results -->
+        <div>
+          <!-- Empty state -->
+          <div id="empty-state" class="card empty-state">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 18h8" />
+              <path d="M3 22h18" />
+              <path d="M14 22a7 7 0 1 0 0-14h-1" />
+              <path d="M9 14h2" />
+              <path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z" />
+              <path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3" />
+            </svg>
+            <h2 data-i18n="empty_title">Ready for Peripheral Blood Smear Analysis</h2>
+            <p data-i18n="empty_desc">
+              Upload a microscopy image on the left to inspect all four class softmax scores, the validation-calibrated manual review gate, and an interactive ResNet50 Grad-CAM heatmap.
+            </p>
+            <div class="steps-grid">
+              <div class="step-box">
+                <strong data-i18n="step_1_title">1. Preprocess</strong>
+                <span data-i18n="step_1_desc">RGB conversion, 224×224 resize, ImageNet normalization.</span>
+              </div>
+              <div class="step-box">
+                <strong data-i18n="step_2_title">2. ResNet50 Inference</strong>
+                <span data-i18n="step_2_desc">4-class softmax across Benign, Early Pre-B, Pre-B, and Pro-B.</span>
+              </div>
+              <div class="step-box">
+                <strong data-i18n="step_3_title">3. Val-Calibrated Review Gate</strong>
+                <span data-i18n="step_3_desc">Flags low-confidence or narrow-margin predictions for manual review.</span>
+              </div>
+              <div class="step-box">
+                <strong data-i18n="step_4_title">4. Grad-CAM Inspection</strong>
+                <span data-i18n="step_4_desc">Interactive layer4 activation overlay + bottom-right corner ratio.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Results View -->
+          <div id="results-panel" class="hidden">
+            <!-- Batch Selector & Export -->
+            <div id="batch-card" class="card">
+              <div class="batch-bar">
+                <div class="batch-pills" id="batch-summary-pills"></div>
+                <div style="display:flex; gap:8px;">
+                  <button id="btn-export-json" class="btn btn-secondary btn-sm" data-i18n="export_json">Export JSON</button>
+                  <button id="btn-export-csv" class="btn btn-secondary btn-sm" data-i18n="export_csv">Export CSV</button>
+                </div>
+              </div>
+              <div id="thumb-strip" class="thumb-strip hidden"></div>
+            </div>
+
+            <!-- Verdict Card -->
+            <div class="card">
+              <div class="verdict-top">
+                <div>
+                  <span id="verdict-tag" class="verdict-class-tag"></span>
+                  <h2 id="verdict-headline" class="verdict-headline"></h2>
+                  <div id="verdict-filename" class="verdict-filename"></div>
+                </div>
+              </div>
+
+              <div class="kpi-strip">
+                <div class="kpi-box">
+                  <span class="kpi-label" data-i18n="verdict_top_score">Top Softmax Score</span>
+                  <span id="kpi-score" class="kpi-value">—</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label" data-i18n="verdict_margin">Top-1 / Top-2 Margin</span>
+                  <span id="kpi-margin" class="kpi-value">—</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label" data-i18n="verdict_latency">Latency</span>
+                  <span id="kpi-latency" class="kpi-value">—</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label" data-i18n="verdict_resolution">Original Size</span>
+                  <span id="kpi-resolution" class="kpi-value">—</span>
+                </div>
+              </div>
+
+              <div id="review-callout" class="review-callout"></div>
+              <div id="diag-warnings" class="diag-warnings"></div>
+            </div>
+
+            <!-- Probabilities Card -->
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <h3 class="card-title" style="margin:0;" data-i18n="probs_title">All-Class Softmax Scores</h3>
+                <span id="probs-thr-legend" class="mini-pill review"></span>
+              </div>
+              <div id="prob-list" class="prob-list"></div>
+              <div id="binary-row" class="binary-row"></div>
+              <p class="note-muted" data-i18n="probs_uncalibrated_note">
+                Important: Training used label smoothing (0.1), which compresses peak softmax values. Treat these as uncalibrated model scores, not calibrated clinical probabilities.
+              </p>
+            </div>
+
+            <!-- Grad-CAM Card -->
+            <div class="card">
+              <div class="gradcam-toolbar">
+                <h3 class="card-title" style="margin:0;" data-i18n="gradcam_title">Grad-CAM Visual Attention (ResNet50 · layer4)</h3>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div class="class-select-wrap" id="gradcam-class-wrap">
+                    <label for="gradcam-class-select" data-i18n="gradcam_explain_class">Explain Class:</label>
+                    <select id="gradcam-class-select">
+                      <option value="" data-i18n="gradcam_explain_predicted">Predicted Class</option>
+                      <option value="Benign">Benign</option>
+                      <option value="Early">Early Pre-B</option>
+                      <option value="Pre">Pre-B</option>
+                      <option value="Pro">Pro-B</option>
+                    </select>
+                  </div>
+                  <div class="segmented" id="gradcam-mode-toggle">
+                    <button type="button" class="active" data-mode="overlay" data-i18n="gradcam_mode_overlay">Interactive Overlay</button>
+                    <button type="button" data-mode="side" data-i18n="gradcam_mode_side">Side-by-Side</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="gradcam-disabled-msg" class="note-muted hidden" data-i18n="gradcam_disabled">
+                Grad-CAM was disabled for this inference run.
+              </div>
+
+              <div id="gradcam-content">
+                <div id="gradcam-stage" class="gradcam-stage"></div>
+                <div id="opacity-control" class="opacity-control">
+                  <label for="opacity-slider" data-i18n="gradcam_opacity">Heatmap Opacity</label>
+                  <input id="opacity-slider" type="range" min="0" max="100" value="50" />
+                  <span id="opacity-value" style="font-family:var(--font-mono); font-weight:600; min-width:38px;">50%</span>
+                </div>
+                <div id="corner-meta" class="corner-meta"></div>
+                <p class="note-muted" data-i18n="gradcam_caveat">
+                  Grad-CAM heatmaps are indicative visual cues showing salient spatial regions, not proof of biological understanding or diagnostic reasoning.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EVALUATION & TRANSPARENCY -->
+    <section id="tab-evaluation" class="tab-panel">
+      <div class="card">
+        <h2 class="card-title" data-i18n="eval_intro_title">Model Evaluation &amp; Scientific Transparency</h2>
+        <p class="card-subtitle" style="margin-bottom:0;" data-i18n="eval_intro_desc">
+          Every metric and figure below is loaded directly from the repository's committed run artifacts (runs/). No numbers are fabricated or tuned on the test split.
+        </p>
+      </div>
+
+      <!-- 4-Model Benchmark -->
+      <div class="card">
+        <h3 class="card-title" data-i18n="eval_models_title">Four-Model Benchmark (Final Test n = 469 · Validation n = 477)</h3>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="col_model">Model</th>
+                <th data-i18n="col_val_acc">Val Acc</th>
+                <th data-i18n="col_test_acc">Test Acc</th>
+                <th data-i18n="col_test_f1">Test Macro-F1</th>
+                <th data-i18n="col_test_auc">Test AUC</th>
+                <th data-i18n="col_test_err">Errors (of 469)</th>
+                <th data-i18n="col_test_sens">Malignant Sens.</th>
+                <th data-i18n="col_test_spec">Benign Spec.</th>
+              </tr>
+            </thead>
+            <tbody id="models-tbody"></tbody>
+          </table>
+        </div>
+        <div class="stat-note" data-i18n="eval_stat_note"></div>
+      </div>
+
+      <!-- Threshold + Dataset -->
+      <div class="eval-grid">
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" data-i18n="eval_threshold_title">Validation-Calibrated Review Threshold</h3>
+          <p id="eval-threshold-desc" class="card-subtitle"></p>
+          <div class="kpi-strip" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div class="kpi-box">
+              <span class="kpi-label" data-i18n="eval_thr_errors">Validation Errors</span>
+              <span id="thr-val-errors" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label" data-i18n="eval_thr_max_err">Highest Error Confidence</span>
+              <span id="thr-max-err" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label" data-i18n="eval_thr_caught">Errors Caught at Cutoff</span>
+              <span id="thr-caught" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label" data-i18n="eval_thr_rate">Overall Val Review Rate</span>
+              <span id="thr-rate" class="kpi-value">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" data-i18n="eval_dataset_title">Dataset &amp; Cluster-Based Split (30 Clusters / Class)</h3>
+          <p class="card-subtitle" data-i18n="eval_dataset_desc"></p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="col_class">Class</th>
+                  <th data-i18n="col_total">Total</th>
+                  <th data-i18n="col_train">Train</th>
+                  <th data-i18n="col_val">Val</th>
+                  <th data-i18n="col_test">Test</th>
+                </tr>
+              </thead>
+              <tbody id="dataset-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Corner Occlusion -->
+      <div class="card">
+        <h3 class="card-title" data-i18n="eval_occlusion_title">Corner-Occlusion Sanity Check (ResNet50 · Val n = 477)</h3>
+        <p class="card-subtitle" data-i18n="eval_occlusion_desc"></p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="col_mask">Masked Corner</th>
+                <th data-i18n="col_occ_acc">Accuracy</th>
+                <th data-i18n="col_occ_changed">Changed Preds</th>
+                <th data-i18n="col_occ_wrong">Newly Wrong</th>
+                <th data-i18n="col_occ_right">Newly Right</th>
+              </tr>
+            </thead>
+            <tbody id="occlusion-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Figures -->
+      <div class="card">
+        <h3 class="card-title" data-i18n="eval_figures_title">Committed Evaluation Figures (ResNet50)</h3>
+        <div id="figures-grid" class="figures-grid"></div>
+      </div>
+
+      <!-- Limitations -->
+      <div class="card">
+        <h3 class="card-title" data-i18n="eval_limitations_title">Mandatory Limitations &amp; Clinical Scope</h3>
+        <ul id="limitations-list" class="limitations-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Figure Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Figure preview">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button id="lightbox-close" class="btn btn-secondary btn-sm">✕</button>
+      </div>
+      <img id="lightbox-img" alt="Evaluation figure" />
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
